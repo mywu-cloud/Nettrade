@@ -13,6 +13,8 @@
   const SRC_ORDER = ["fubon", "wantgoo", "twse"];
   const STREAK_DAYS = 5;
   const WEEK = "日一二三四五六";
+  // 個股頁（K 線、KD、MACD、大股東籌碼）：mywu-cloud/msh
+  const quoteUrl = (code) => `https://majorsh.pages.dev/quote/?code=${encodeURIComponent(code)}`;
 
   const $ = (id) => document.getElementById(id);
   const cache = new Map();
@@ -239,7 +241,7 @@
       return `<li class="row${hit ? " hit" : ""}" style="--w:${w}%">
         <span class="rk${r.rank <= 3 ? " rk-top" : ""}">${r.rank}</span>
         <span class="cd">${esc(r.code)}</span>
-        <span class="nm"><a href="https://www.wantgoo.com/stock/${encodeURIComponent(r.code)}" target="_blank" rel="noopener">${esc(r.name)}</a>${badge}</span>
+        <span class="nm"><a href="${quoteUrl(r.code)}" target="_blank" rel="noopener">${esc(r.name)}</a>${badge}</span>
         <span class="net ${side === "buy" ? "up" : "down"}">${signed(r.net)}</span>
         <span class="px">${r.close != null ? fmt(r.close, 2) : "—"}</span>
         ${chg}
@@ -421,7 +423,7 @@
       return `<tr>
         <td class="c-rk">${i + 1}</td>
         <td class="c-cd">${esc(x.code)}</td>
-        <td class="c-nm"><a href="https://www.wantgoo.com/stock/${encodeURIComponent(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a></td>
+        <td class="c-nm"><a href="${quoteUrl(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a></td>
         ${cell(x.v.foreign)}${cell(x.v.trust)}${cell(x.v.dealer)}
         ${x.inst == null ? `<td class="c-num c-inst na">—</td>` : `<td class="c-num c-inst ${signCls(x.inst)}">${signed(x.inst)}</td>`}
         ${cell(x.v.major)}
