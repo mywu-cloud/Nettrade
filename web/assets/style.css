@@ -298,3 +298,33 @@ button, select, input { font: inherit; color: inherit; }
 }
 
 .board[hidden] { display: none; }
+
+/* ============ 個股頁（頁內開啟） ============ */
+.quote {
+  width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--ink); overflow: hidden;
+}
+.quote[open] { display: flex; flex-direction: column; }
+.quote-bar {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+  padding: 8px clamp(8px, 2vw, 24px); border-bottom: 1px solid var(--rule); background: var(--surface);
+}
+.quote-bar button, .quote-open {
+  min-width: 40px; min-height: 40px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 8px;
+  background: transparent; color: var(--ink); cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.quote-bar button:hover:not(:disabled), .quote-open:hover { border-color: var(--accent); }
+.quote-bar button:disabled { opacity: .35; cursor: default; }
+.quote-back { justify-self: start; font-weight: 700; white-space: nowrap; }
+.quote-open { justify-self: end; }
+.quote-nav { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.quote-nav strong { min-width: 8em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quote-pos { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.quote-body { flex: 1; min-height: 0; }
+.quote-body iframe { width: 100%; height: 100%; border: 0; display: block; }
+@media (max-width: 640px) {
+  .quote-pos { display: none; }
+  .quote-nav strong { min-width: 0; font-size: 14px; }
+  .quote-bar button, .quote-open { padding: 0 8px; }
+}
