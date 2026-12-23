@@ -241,7 +241,7 @@
       return `<li class="row${hit ? " hit" : ""}" style="--w:${w}%">
         <span class="rk${r.rank <= 3 ? " rk-top" : ""}">${r.rank}</span>
         <span class="cd">${esc(r.code)}</span>
-        <span class="nm"><a href="${quoteUrl(r.code)}" target="_blank" rel="noopener">${esc(r.name)}</a>${badge}</span>
+        <span class="nm"><a href="${quoteUrl(r.code)}" data-code="${esc(r.code)}" target="_blank" rel="noopener">${esc(r.name)}</a>${badge}</span>
         <span class="net ${side === "buy" ? "up" : "down"}">${signed(r.net)}</span>
         <span class="px">${r.close != null ? fmt(r.close, 2) : "—"}</span>
         ${chg}
@@ -423,7 +423,7 @@
       return `<tr>
         <td class="c-rk">${i + 1}</td>
         <td class="c-cd">${esc(x.code)}</td>
-        <td class="c-nm"><a href="${quoteUrl(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a></td>
+        <td class="c-nm"><a href="${quoteUrl(x.code)}" data-code="${esc(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a></td>
         ${cell(x.v.foreign)}${cell(x.v.trust)}${cell(x.v.dealer)}
         ${x.inst == null ? `<td class="c-num c-inst na">—</td>` : `<td class="c-num c-inst ${signCls(x.inst)}">${signed(x.inst)}</td>`}
         ${cell(x.v.major)}
@@ -490,6 +490,55 @@
     clearTimeout(t);
     t = setTimeout(() => { state.q = e.target.value.trim(); renderBoard(); }, 150);
   });
+  /* ---------- 個股頁：在頁內開啟，不另開分頁 ---------- */
+  // 連結保留 href，所以 Ctrl／⌘／中鍵點擊仍會開新分頁
+  const quote = { list: [], i: 0 };
+
+  function showQuote(i) {
+    const { code, name } = quote.list[(quote.i = i)];
+    $("quoteTitle").textContent = `${code} ${name}`;
+    $("quotePos").textContent = `${i + 1} / ${quote.list.length}`;
+    $("quotePrev").disabled = i === 0;
+    $("quoteNext").disabled = i === quote.list.length - 1;
+    $("quoteOpen").href = quoteUrl(code);
+    // 每次換新的 iframe：改 src 會多留一筆瀏覽紀錄，「上一頁」就回不到排行
+    const f = document.createElement("iframe");
+    f.title = `${code} ${name} 個股資料`;
+    f.src = `${quoteUrl(code)}&embed=1&theme=${document.documentElement.getAttribute("data-theme")}`;
+    $("quoteBody").replaceChildren(f);
+  }
+  const stepQuote = (n) => { if (quote.list[quote.i + n]) showQuote(quote.i + n); };
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-code]");
+    if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    // 上一檔／下一檔依使用者所在的那份清單
+    const links = [...a.closest("ol, tbody").querySelectorAll("a[data-code]")];
+    quote.list = links.map((x) => ({ code: x.dataset.code, name: x.textContent }));
+    history.pushState({ quote: true }, "");
+    $("quote").showModal();
+    showQuote(links.indexOf(a));
+  });
+  // 返回鈕、Esc、瀏覽器「上一頁」都走同一條路，瀏覽紀錄才不會殘留
+  const closeQuote = () => history.back();
+  $("quoteBack").addEventListener("click", closeQuote);
+  $("quote").addEventListener("cancel", (e) => { e.preventDefault(); closeQuote(); });
+  window.addEventListener("popstate", () => {
+    if (!$("quote").open) return;
+    $("quote").close();
+    $("quoteBody").replaceChildren();
+  });
+  $("quotePrev").addEventListener("click", () => stepQuote(-1));
+  $("quoteNext").addEventListener("click", () => stepQuote(1));
+  $("quote").addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") stepQuote(-1);
+    else if (e.key === "ArrowRight") stepQuote(1);
+    else return;
+    e.preventDefault();
+    e.stopPropagation(); // 不觸發排行頁的換日快捷鍵
+  });
+
   document.addEventListener("keydown", (e) => {
     if (e.target.matches("input, select") || state.mode === "range") return;
     if (e.key === "ArrowLeft") $("prevDay").click();

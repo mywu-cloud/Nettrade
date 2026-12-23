@@ -155,6 +155,20 @@
     <p>資料由程式自動整理自公開網頁，可能有延遲或誤差，僅供參考，不構成任何投資建議。紅色為買超／上漲，綠色為賣超／下跌。</p>
   </footer>
 
+  <dialog class="quote" id="quote" aria-labelledby="quoteTitle">
+    <div class="quote-bar">
+      <button type="button" class="quote-back" id="quoteBack">← 返回排行</button>
+      <div class="quote-nav">
+        <button type="button" id="quotePrev" aria-label="上一檔" title="上一檔（←）">‹</button>
+        <strong id="quoteTitle"></strong>
+        <button type="button" id="quoteNext" aria-label="下一檔" title="下一檔（→）">›</button>
+        <span class="quote-pos" id="quotePos"></span>
+      </div>
+      <a class="quote-open" id="quoteOpen" target="_blank" rel="noopener" title="在新分頁開啟" aria-label="在新分頁開啟">↗</a>
+    </div>
+    <div class="quote-body" id="quoteBody"></div>
+  </dialog>
+
   <script src="assets/app.js"></script>
 </body>
 </html>
