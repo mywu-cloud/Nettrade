@@ -10,6 +10,12 @@ on:
       only:
         description: "只跑指定來源（fubon,wantgoo,twse），空白=全部"
         required: false
+      backfill:
+        description: "補抓漏掉的交易日（空白分隔，例：2026-11-06 2026-11-13）"
+        required: false
+      check:
+        description: "只比對、不寫檔的日期（空白分隔）"
+        required: false
 
 # 網站由 Cloudflare Pages 部署：這裡只負責抓資料並 commit 回 repo，
 # Cloudflare 偵測到新 commit 會自動重新部署（Build output directory = web）
@@ -44,8 +50,16 @@ jobs:
         env:
           TZ: Asia/Taipei
           ONLY: ${{ github.event.inputs.only }}
+          BACKFILL: ${{ github.event.inputs.backfill }}
+          CHECK: ${{ github.event.inputs.check }}
         run: |
           set +e
+          if [ -n "$BACKFILL$CHECK" ]; then
+            code=0
+            if [ -n "$CHECK" ]; then python -m scraper.backfill $CHECK --check || code=1; fi
+            if [ -n "$BACKFILL" ]; then python -m scraper.backfill $BACKFILL || code=1; fi
+            exit $code
+          fi
           if [ -n "$ONLY" ]; then
             python -m scraper.main --only "$ONLY"
           else

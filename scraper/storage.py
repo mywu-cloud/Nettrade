@@ -29,8 +29,8 @@ def write_day(boards: list[Board], day: str, cfg: dict, root: Path, demo: bool =
     }
     day_file = year_dir / f"{day}.json"
     _write_json(day_file, payload)
-    _write_json(web_dir / "latest.json", payload)
-    _update_index(web_dir, day)
+    if _update_index(web_dir, day) == day:      # 補抓舊日期時不可蓋掉最新一日
+        _write_json(web_dir / "latest.json", payload)
 
     archive = root / out_cfg["archive_dir"] / day[:4]
     if out_cfg.get("write_csv", True):
@@ -47,13 +47,15 @@ def _write_json(path: Path, obj) -> None:
     tmp.replace(path)                      # 原子寫入，前端不會讀到半個檔
 
 
-def _update_index(web_dir: Path, day: str) -> None:
+def _update_index(web_dir: Path, day: str) -> str:
+    """更新日期清單，回傳最新日期。"""
     idx_path = web_dir / "index.json"
     dates: list[str] = []
     if idx_path.exists():
         dates = json.loads(idx_path.read_text(encoding="utf-8")).get("dates", [])
     dates = sorted(set(dates) | {day}, reverse=True)
     _write_json(idx_path, {"dates": dates, "updated": now_tw().isoformat(timespec="seconds")})
+    return dates[0]
 
 
 def _write_csv(boards: list[Board], path: Path) -> None:

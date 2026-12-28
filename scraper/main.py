@@ -20,7 +20,7 @@ import yaml
 from .models import Board
 from .sources import fubon, twse, wantgoo
 from .storage import write_day
-from .utils import make_session, polite_sleep, today_tw
+from .utils import make_session, polite_sleep, data_day
 
 ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger("scraper")
@@ -114,7 +114,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="台股法人 / 主力買賣超排行每日抓取")
     ap.add_argument("--config", default=str(ROOT / "config.yaml"))
     ap.add_argument("--only", help="逗號分隔：fubon,wantgoo,twse")
-    ap.add_argument("--date", help="YYYY-MM-DD，預設今天（台北時間）")
+    ap.add_argument("--date", help="YYYY-MM-DD，預設今天；台北時間 15:00 前為前一天")
     ap.add_argument("--force", action="store_true", help="週末或全部失敗也寫檔")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
@@ -122,7 +122,7 @@ def main(argv=None) -> int:
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
     cfg = load_config(Path(args.config))
-    target = date.fromisoformat(args.date) if args.date else today_tw()
+    target = date.fromisoformat(args.date) if args.date else data_day()
 
     if target.weekday() >= 5 and not args.force:
         log.info("%s 是週末，略過。", target)
