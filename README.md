@@ -36,9 +36,10 @@ python -m scraper.main
 
 | 指令 | 說明 |
 |---|---|
-| `python -m scraper.main` | 抓今天全部來源（週末自動略過） |
+| `python -m scraper.main` | 抓當天全部來源（台北時間 15:00 前視為前一天；週末自動略過） |
 | `python -m scraper.main --only fubon,twse` | 只抓指定來源 |
 | `python -m scraper.main --date 2026-10-08 --only twse` | 補抓歷史日期（只有證交所支援） |
+| `python -m scraper.backfill 2026-11-06` | 補抓漏掉的交易日（上市＋上櫃法人；主力無歷史資料）。GitHub Actions 手動執行時填 backfill 欄位亦可 |
 | `python -m scraper.main --force` | 週末或全部失敗也寫檔 |
 | `python -m scraper.main -v` | 顯示除錯訊息 |
 | `python -m pytest -q tests` | 跑解析器測試 |

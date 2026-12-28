@@ -61,3 +61,36 @@ def test_fubon_small_net_not_mistaken_for_stock():
     buy, sell, _ = fubon.parse(html)
     assert [(r.code, r.net, r.close) for r in buy] == [("2330", 792, 1062.5)]
     assert [(r.code, r.net) for r in sell] == [("2059", -251)]
+
+
+def test_data_day_after_midnight():
+    """排程延遲到週六凌晨時，要抓的是週五。"""
+    from datetime import datetime
+    from scraper.utils import data_day
+    assert data_day(datetime(2026, 11, 7, 2, 18)).isoformat() == "2026-11-06"
+    assert data_day(datetime(2026, 11, 6, 18, 40)).isoformat() == "2026-11-06"
+
+
+def test_write_old_day_keeps_latest(tmp_path):
+    import json
+    from scraper.storage import write_day
+    cfg = {"output": {"web_data_dir": "web", "archive_dir": "a", "write_csv": False, "write_xlsx": False}}
+    write_day([], "2026-12-24", cfg, tmp_path)
+    write_day([], "2026-11-06", cfg, tmp_path)
+    assert json.loads((tmp_path / "web/latest.json").read_text())["date"] == "2026-12-24"
+    assert json.loads((tmp_path / "web/index.json").read_text())["dates"] == ["2026-12-24", "2026-11-06"]
+
+
+def test_backfill_tpex_rank_and_prices():
+    from datetime import date
+    from scraper import backfill as bf
+    row = ["3105", "穩懋"] + ["0"] * 22
+    row[4], row[13], row[22] = "740,000", "-2,000", "300"
+    js = {"tables": [{"fields": ["代號", "名稱"], "data": [row]}]}
+    assert bf.tpex_rank(js, "foreign", 50)[0][0].net == 740
+    assert bf.tpex_rank(js, "trust", 50)[1][0].net == -2
+    assert bf.tpex_rank(js, "dealer", 50) == ([], [])
+    mi = {"tables": [{"fields": ["證券代號", "收盤價", "漲跌(+/-)", "漲跌價差"],
+                      "data": [["2330", "2,550.00", "<p style= color:green>-</p>", "15.00"]]}]}
+    assert bf.twse_prices(mi) == {"2330": (2550.0, -15.0)}
+    assert bf._same_day("115/11/06", date(2026, 11, 6)) and not bf._same_day("20261105", date(2026, 11, 6))

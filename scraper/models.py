@@ -35,6 +35,7 @@ class Board:
     sell: list[RankRow] = field(default_factory=list)
     status: str = "ok"               # ok / empty / error
     error: Optional[str] = None
+    backfilled: bool = False         # 事後由官方歷史查詢補上
 
     @property
     def id(self) -> str:
@@ -53,6 +54,7 @@ class Board:
             "data_date": self.data_date,
             "status": self.status,
             "error": self.error,
+            **({"backfilled": True} if self.backfilled else {}),
             "buy": [r.to_dict() for r in self.buy],
             "sell": [r.to_dict() for r in self.sell],
         }

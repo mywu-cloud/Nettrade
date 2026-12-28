@@ -26,6 +26,13 @@ def today_tw() -> date:
     return now_tw().date()
 
 
+def data_day(now: Optional[datetime] = None) -> date:
+    """沒指定日期時要抓哪一天：15:00 前視為前一天。
+    GitHub 排程常延遲數小時、跨過午夜才執行；直接用「今天」會讓週五的資料在週六被當成週末略過。"""
+    now = now or now_tw()
+    return (now - timedelta(days=1)).date() if now.hour < 15 else now.date()
+
+
 def to_num(text) -> Optional[float]:
     """'1,234' → 1234.0；'-5,678' → -5678.0；'▼0.5' → -0.5；空值 → None"""
     if text is None:
