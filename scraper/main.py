@@ -14,7 +14,9 @@ import sys
 from collections import Counter
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
+import requests
 import yaml
 
 from .models import Board
@@ -54,6 +56,49 @@ def _save_raw(root: Path, cfg: dict, day: str, name: str, content: str | bytes) 
         p.write_text(content, encoding="utf-8")
 
 
+def _fetch_fubon(session, cfg: dict, src: dict, b: dict, board: Board, tag: str, down_hosts: set[str]) -> None:
+    """依序嘗試富邦與備援站，採用第一個資料日期正確的站；都不是當日就用第一個有資料的站。
+    主力排行的買超、賣超是兩個網頁（url + url_sell），必須來自同一站、同一天才合併。"""
+    http_cfg, top_n = cfg["http"], cfg["output"]["top_n"]
+    pages = [("", b["url"])] + ([("-sell", b["url_sell"])] if b.get("url_sell") else [])
+    sites = [(src["name"], None)] + [(m["name"], m["host"]) for m in src.get("mirrors", [])]
+    best, errors = None, []
+    for name, host in sites:
+        urls = [(suffix, urlsplit(u)._replace(netloc=host).geturl() if host else u) for suffix, u in pages]
+        netloc = urlsplit(urls[0][1]).netloc
+        if netloc in down_hosts:
+            errors.append(f"{name}: 本次已連不上")
+            continue
+        try:
+            buy, sell, dates = [], [], []
+            for suffix, url in urls:
+                content = fubon.fetch(session, url, http_cfg)
+                _save_raw(ROOT, cfg, tag, f"{board.id}{suffix}.html", content)
+                b_rows, s_rows, page_date = fubon.parse(fubon.decode(content), top_n)
+                if not b_rows and not s_rows:
+                    raise ValueError("頁面沒有排行資料")
+                buy += b_rows
+                sell += s_rows
+                dates.append(page_date)
+                polite_sleep(http_cfg)
+            if len(set(dates)) > 1:
+                raise ValueError(f"買超、賣超頁日期不同：{dates}")
+        except Exception as e:  # noqa: BLE001 換下一站
+            errors.append(f"{name}: {type(e).__name__}: {e}")
+            log.warning("%s 抓取失敗（%s）：%s", board.id, name, e)
+            if isinstance(e, requests.RequestException):
+                down_hosts.add(netloc)
+            continue
+        got = (name, urls[0][1], buy, sell, dates[0])
+        if dates[0] == tag:
+            best = got
+            break
+        best = best or got
+    if best is None:
+        raise RuntimeError("；".join(errors))
+    board.source_name, board.url, board.buy, board.sell, board.data_date = best
+
+
 def run(cfg: dict, only: set[str] | None, target: date) -> list[Board]:
     http_cfg, top_n = cfg["http"], cfg["output"]["top_n"]
     session = make_session(http_cfg)
@@ -64,22 +109,14 @@ def run(cfg: dict, only: set[str] | None, target: date) -> list[Board]:
         if not src.get("enabled", True) or (only and src_key not in only):
             continue
         t86 = None
+        down_hosts: set[str] = set()              # 這次執行中已連不上的站，不重複嘗試
         for b in src["boards"]:
             if not b.get("enabled", True):
                 continue
             board = _new_board(cfg, src_key, b)
             try:
                 if src_key == "fubon":
-                    # 主力排行買超、賣超是兩個網頁 → url（買）+ url_sell（賣）合併成一張表
-                    pages = [("", board.url)] + ([("-sell", b["url_sell"])] if b.get("url_sell") else [])
-                    for suffix, url in pages:
-                        content = fubon.fetch(session, url, http_cfg)
-                        _save_raw(ROOT, cfg, tag, f"{board.id}{suffix}.html", content)
-                        buy, sell, page_date = fubon.parse(fubon.decode(content), top_n)
-                        board.buy += buy
-                        board.sell += sell
-                        board.data_date = board.data_date or page_date
-                        polite_sleep(http_cfg)
+                    _fetch_fubon(session, cfg, src, b, board, tag, down_hosts)
                 elif src_key == "wantgoo":
                     board.buy, board.sell, board.data_date, raw = wantgoo.fetch(board.url, http_cfg, top_n)
                     _save_raw(ROOT, cfg, tag, f"{board.id}.json", wantgoo.dump_raw(raw))

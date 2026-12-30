@@ -35,6 +35,13 @@ sources:
   fubon:
     name: 富邦 e 點通
     enabled: true
+    # 備援站：同一套 MoneyDJ 頁面、路徑相同，富邦抓不到時依序改用
+    # （2026-12-30 富邦整站回 410；已確認這兩站 8 個頁面都有當日資料）
+    mirrors:
+      - name: 永豐金證券
+        host: stockchannelnew.sinotrade.com.tw
+      - name: 康和證券
+        host: concords.moneydj.com
     boards:
       - category: foreign
         market: twse

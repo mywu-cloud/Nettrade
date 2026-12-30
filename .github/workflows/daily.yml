@@ -81,3 +81,16 @@ jobs:
           git pull --rebase --autostash
           git push
 
+      # 資料先 commit，再檢查；缺表時讓這次執行顯示失敗，才會被發現
+      # 證交所 T86、玩股網不檢查：前者早班常未公布，後者長期被擋
+      - name: Check completeness
+        if: ${{ !github.event.inputs.only && !github.event.inputs.backfill && !github.event.inputs.check }}
+        run: |
+          python - <<'EOF'
+          import json, sys
+          d = json.load(open("web/data/latest.json", encoding="utf-8"))
+          bad = [b for b in d["boards"] if b["source"] == "fubon" and b["status"] != "ok"]
+          for b in bad:
+              print(f"::error::{d['date']} 缺 {b['market_name']}{b['category_name']}：{b['error']}")
+          sys.exit(1 if bad else 0)
+          EOF
